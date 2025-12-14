@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Cart - E-Shop{% endblock %}
+{% block content %}
+<h2 class="ui dividing header">Your Cart</h2>
+
+{% if items %}
+<form method="post" action="{{ url_for('update_cart') }}">
+  <table class="ui celled table">
+    <thead>
+      <tr><th>Product</th><th>Price</th><th>Quantity</th><th>Subtotal</th></tr>
+    </thead>
+    <tbody>
+      {% for it in items %}
+        <tr>
+          <td>
+            <div class="ui small image" style="margin-right:10px; display:inline-block;">
+              {% if it.product.image %}
+                <img class="cart-img" src="{{ url_for('static', filename=it.product.image) }}">
+              {% else %}
+                <img class="cart-img" src="https://via.placeholder.com/80x80">
+              {% endif %}
+            </div>
+            <strong>{{ it.product.name }}</strong>
+          </td>
+          <td>${{ '%.2f'|format(it.product.price) }}</td>
+          <td>
+            <input type="number" name="qty_{{ it.product.id }}" value="{{ it.quantity }}" min="0" style="width:80px;">
+          </td>
+          <td>${{ '%.2f'|format(it.subtotal) }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th colspan="3" style="text-align:right">Total</th>
+        <th>${{ '%.2f'|format(total) }}</th>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div style="display:flex; gap:8px;">
+    <button class="ui button" type="submit">Update Cart</button>
+    <a class="ui primary button" href="{{ url_for('checkout') }}">Checkout</a>
+  </div>
+</form>
+{% else %}
+  <div class="ui info message">
+    <p>Your cart is empty. <a href="{{ url_for('index') }}">Continue shopping</a>.</p>
+  </div>
+{% endif %}
+{% endblock %}

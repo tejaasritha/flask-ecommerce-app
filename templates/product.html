@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ product.name }} - E-Shop{% endblock %}
+{% block content %}
+<div class="ui grid">
+  <div class="four wide column">
+    {% if product.image %}
+      <img class="ui image" src="{{ url_for('static', filename=product.image) }}">
+    {% else %}
+      <img class="ui image" src="https://via.placeholder.com/400x300">
+    {% endif %}
+  </div>
+  <div class="twelve wide column">
+    <h2 class="ui header">{{ product.name }}</h2>
+    <p class="meta">Price: <strong>${{ '%.2f'|format(product.price) }}</strong></p>
+    <p>{{ product.description }}</p>
+    <p>Stock: {{ product.stock }}</p>
+
+    <form method="post" action="{{ url_for('add_to_cart') }}" class="ui form">
+      <input type="hidden" name="product_id" value="{{ product.id }}">
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <div class="inline fields">
+        <div class="field">
+          <label>Quantity</label>
+          <input type="number" name="quantity" min="1" max="{{ product.stock }}" value="1" style="width:90px;">
+        </div>
+        <div class="field" style="padding-top:1.8rem;">
+          <button class="ui primary button" type="submit">Add to cart</button>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Sign Up</title>
+    <link rel="stylesheet"
+     href="https://cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.4.1/semantic.min.css">
+</head>
+<body>
+
+<div class="ui container" style="margin-top:40px;">
+    <h2 class="ui header">Create Account</h2>
+
+    <form class="ui form" method="POST">
+        <div class="field">
+            <label>Name</label>
+            <input type="text" name="name" required>
+        </div>
+
+        <div class="field">
+            <label>Email</label>
+            <input type="email" name="email" required>
+        </div>
+
+        <div class="field">
+            <label>Password</label>
+            <input type="password" name="password" required>
+        </div>
+
+        <button class="ui primary button" type="submit">Sign Up</button>
+    </form>
+
+    <div style="margin-top:10px;">
+        Already have an account? <a href="/login">Login</a>
+    </div>
+</div>
+
+</body>
+</html>

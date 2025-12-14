@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Orders{% endblock %}
+
+{% block content %}
+<h2 class="ui dividing header">Orders</h2>
+
+<div class="ui segment">
+  <form class="ui form" method="get" action="{{ url_for('orders') }}">
+    <div class="field">
+      <label>Enter your email to view your orders</label>
+      <input type="email" name="email" placeholder="example@gmail.com" value="{{ email }}">
+    </div>
+    <button class="ui primary button" type="submit">Search Orders</button>
+  </form>
+</div>
+
+{% if orders %}
+  <div class="ui relaxed divided list">
+    {% for order in orders %}
+      <div class="item">
+        <i class="large shopping bag middle aligned icon"></i>
+        <div class="content">
+          <div class="header">Order #{{ order.id }} — ${{ '%.2f'|format(order.total) }}</div>
+          <div class="description">
+            <strong>Date:</strong> {{ order.created_at }}<br>
+            <strong>Customer:</strong> {{ order.name }} ({{ order.email }}) <br>
+
+            <strong>Address:</strong>
+            {{ order.address }}, {{ order.city }}, {{ order.state }} - {{ order.zip }}
+
+            <h4 class="ui header">Items</h4>
+            <ul>
+              {% for item in order.items %}
+                <li>{{ item.name }} — Qty: {{ item.quantity }} — ${{ '%.2f'|format(item.price) }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p>No orders found.</p>
+{% endif %}
+
+{% endblock %}

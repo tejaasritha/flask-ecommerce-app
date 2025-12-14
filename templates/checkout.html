@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Checkout - E-Shop{% endblock %}
+{% block content %}
+
+<h2 class="ui dividing header">Checkout</h2>
+
+{% if not session.get('customer_logged_in') %}
+<div class="ui warning message">
+  <div class="header">Login Required</div>
+  You must login or sign up before placing an order.
+</div>
+
+<div class="ui two column grid stackable">
+  <div class="column">
+    <a href="{{ url_for('customer_login') }}" class="ui blue fluid button">Login</a>
+  </div>
+  <div class="column">
+    <a href="{{ url_for('customer_signup') }}" class="ui green fluid button">Signup</a>
+  </div>
+</div>
+
+<hr>
+{% endif %}
+
+<form method="post" class="ui form">
+
+  <h4 class="ui dividing header">Customer Information</h4>
+
+  <!-- Pre-fill name and email if logged in -->
+  <div class="field">
+    <label>Full Name</label>
+    <input type="text" name="name"
+           value="{{ session.get('customer_name','') }}"
+           required>
+  </div>
+
+  <div class="field">
+    <label>Email</label>
+    <input type="email" name="email"
+           value="{{ session.get('customer_email','') }}"
+           required>
+  </div>
+
+  <div class="field">
+    <label>Address</label>
+    <input type="text" name="address" required>
+  </div>
+
+  <div class="three fields">
+    <div class="field">
+      <label>City</label>
+      <input type="text" name="city" required>
+    </div>
+
+    <div class="field">
+      <label>ZIP</label>
+      <input type="text" name="zip_code" required>
+    </div>
+  </div>
+
+  <h4 class="ui dividing header">Payment Details</h4>
+
+  <div class="field">
+    <label>Card Number</label>
+    <input type="text" name="card_number" maxlength="16" required>
+  </div>
+
+  <div class="two fields">
+    <div class="field">
+      <label>Expiry (MM/YY)</label>
+      <input type="text" name="card_expiry" maxlength="5" required>
+    </div>
+
+    <div class="field">
+      <label>CVV</label>
+      <input type="text" name="card_cvv" maxlength="3" required>
+    </div>
+  </div>
+
+  <button class="ui positive button" type="submit">Place Order</button>
+</form>
+
+{% endblock %}

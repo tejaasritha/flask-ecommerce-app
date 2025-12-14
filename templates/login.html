@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Login - E-Shop{% endblock %}
+
+{% block content %}
+<div class="ui container" style="margin-top:40px; max-width:520px;">
+  <h2 class="ui header">Login</h2>
+
+
+
+  <form class="ui form" method="POST">
+    <div class="field">
+      <label>Email</label>
+      <input type="email" name="email" required>
+    </div>
+
+    <div class="field">
+      <label>Password</label>
+      <input type="password" name="password" required>
+    </div>
+
+    <button class="ui primary button" type="submit">Login</button>
+  </form>
+
+  <div style="margin-top:10px;">
+    Don't have an account? <a href="{{ url_for('customer_signup') }}">Sign Up</a>
+  </div>
+</div>
+{% endblock %}

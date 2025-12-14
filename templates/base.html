@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}E-Shop{% endblock %}</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/semantic-ui@2.4.2/dist/semantic.min.css">
+  <style>
+    body { padding-top: 1.5rem; background-color: #f0f0f0; }
+    .product-card img { max-height: 160px; object-fit: cover; }
+    .cart-img { width: 80px; height: 80px; object-fit: cover; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="ui fluid container" style="padding:20px;">
+
+    <!-- Top Menu -->
+    <div class="ui stackable menu" style="background-color:#2196f3; height:55px;">
+      <div class="header item" style="color:white; font-size:1.2rem;">E-Shop</div>
+
+      <a class="item" href="{{ url_for('index') }}" style="color:white;">Home</a>
+
+      {% if session.get('admin_logged_in') %}
+        <a class="item" href="{{ url_for('admin_orders') }}" style="color:white;">Admin Orders</a>
+      {% else %}
+        <a class="item" href="{{ url_for('my_orders') }}" style="color:white;">My Orders</a>
+      {% endif %}
+
+      <div class="right menu">
+
+        <!-- Cart -->
+        <a class="item" href="{{ url_for('view_cart') }}" style="color:white;">
+          <i class="shopping cart icon"></i> Cart
+          {% if cart_count and cart_count > 0 %}
+            <div class="ui tiny blue label">{{ cart_count }}</div>
+          {% endif %}
+        </a>
+
+        <!-- CUSTOMER LOGIN/SIGNUP -->
+        {% if session.get('customer_logged_in') %}
+            <div class="item" style="color:white;">
+              Hello, {{ session.get('customer_name') }}
+            </div>
+            <a class="item" href="{{ url_for('customer_logout') }}" style="color:white;">Logout</a>
+        {% else %}
+            <a class="item" href="{{ url_for('customer_login') }}" style="color:white;">Login</a>
+            <a class="item" href="{{ url_for('customer_signup') }}" style="color:white;">Signup</a>
+        {% endif %}
+
+        <!-- ADMIN LOGIN -->
+        {% if session.get('admin_logged_in') %}
+          <a class="item" href="{{ url_for('admin_logout') }}" style="color:white;">Logout Admin</a>
+        {% else %}
+          <a class="item" href="{{ url_for('admin_login') }}" style="color:white;">Admin Login</a>
+        {% endif %}
+      </div>
+    </div>
+
+
+    <!-- ADMIN NAVBAR (Visible ONLY if admin is logged in) -->
+    {% if session.get('admin_logged_in') %}
+    <div class="ui secondary menu" style="background:#1b1c1d; border-radius:6px; padding:8px 12px; margin-bottom:20px;">
+      <a class="item" style="color:white;" href="{{ url_for('admin_dashboard') }}">Dashboard</a>
+      <a class="item" style="color:white;" href="{{ url_for('admin_orders') }}">Orders</a>
+      <a class="item" style="color:white;" href="{{ url_for('admin_users') }}">Users</a>
+      <a class="item" style="color:#ff6b6b;" href="{{ url_for('admin_logout') }}">Logout</a>
+    </div>
+    {% endif %}
+
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div style="margin-top:1rem;">
+        {% for category, msg in messages %}
+          <div class="ui {{ 'positive' if category=='success' else 'negative' }} message">
+            <p>{{ msg }}</p>
+          </div>
+        {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <div style="margin:2rem 0; text-align:center; color:#777;">
+      <small>Demo e-commerce site for project</small>
+    </div>
+
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/semantic-ui@2.4.2/dist/semantic.min.js"></script>
+</body>
+</html>
