@@ -5,7 +5,7 @@ from decimal import Decimal
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 from werkzeug.security import generate_password_hash, check_password_hash
-from mysql.connector import pooling
+import pymysql
 from dotenv import load_dotenv
 
 # ---------------------------
@@ -13,15 +13,15 @@ from dotenv import load_dotenv
 # ---------------------------
 load_dotenv()
 
-DB_HOST = os.getenv('DB_HOST', 'localhost')
-DB_USER = os.getenv('DB_USER', 'root')
-DB_PASS = os.getenv('DB_PASS', 't21092001A@')
-DB_NAME = os.getenv('DB_NAME', 'ecommerce_db')
+DB_HOST = os.getenv('DB_HOST')
+DB_USER = os.getenv('DB_USER')
+DB_PASS = os.getenv('DB_PASS')
+DB_NAME = os.getenv('DB_NAME')
 DB_PORT = int(os.getenv('DB_PORT', 3306))
-FLASK_SECRET = os.getenv('FLASK_SECRET', 'change_this_secret')
+FLASK_SECRET = os.getenv('FLASK_SECRET')
 
-ADMIN_USER = os.getenv('ADMIN_USER', 'admin')
-ADMIN_PASS = os.getenv('ADMIN_PASS', '1234')
+ADMIN_USER = os.getenv('ADMIN_USER')
+ADMIN_PASS = os.getenv('ADMIN_PASS')
 
 # ---------------------------
 # Flask app
@@ -32,26 +32,23 @@ app.secret_key = FLASK_SECRET
 # ---------------------------
 # Database pool
 # ---------------------------
-cnx_pool = pooling.MySQLConnectionPool(
-    pool_name="mypool",
-    pool_size=5,
-    host=DB_HOST,
-    user=DB_USER,
-    password=DB_PASS,
-    database=DB_NAME,
-    port=DB_PORT,
-    charset='utf8mb4'
-)
-
 def get_db_conn():
-    return cnx_pool.get_connection()
-
+    return pymysql.connect(
+        host=DB_HOST,
+        user=DB_USER,
+        password=DB_PASS,
+        database=DB_NAME,
+        port=DB_PORT,
+        charset="utf8mb4",
+        cursorclass=pymysql.cursors.DictCursor,
+        autocommit=False
+    )
 # ---------------------------
 # Helpers
 # ---------------------------
 def fetch_all_products():
     conn = get_db_conn()
-    cur = conn.cursor(dictionary=True)
+    cur = conn.cursor()
     cur.execute("SELECT * FROM products ORDER BY created_at DESC")
     rows = cur.fetchall()
     cur.close()
@@ -60,7 +57,7 @@ def fetch_all_products():
 
 def fetch_product(pid):
     conn = get_db_conn()
-    cur = conn.cursor(dictionary=True)
+    cur = conn.cursor()
     cur.execute("SELECT * FROM products WHERE id = %s", (pid,))
     row = cur.fetchone()
     cur.close()
@@ -140,7 +137,7 @@ def view_cart():
 
     if cart:
         conn = get_db_conn()
-        cur = conn.cursor(dictionary=True)
+        cur = conn.cursor()
 
         ids = tuple(int(k) for k in cart.keys()) if cart else ()
         if len(ids) > 0:
@@ -198,7 +195,7 @@ def customer_signup():
             return redirect(url_for('customer_signup'))
 
         conn = get_db_conn()
-        cur = conn.cursor(dictionary=True)
+        cur = conn.cursor()
 
         try:
             # check existing email
@@ -251,7 +248,7 @@ def customer_login():
         logger.info(f"Login attempt for email: {email}")
 
         conn = get_db_conn()
-        cur = conn.cursor(dictionary=True)
+        cur = conn.cursor()
 
         try:
             cur.execute("SELECT * FROM users WHERE email=%s", (email,))
@@ -307,8 +304,8 @@ def customer_logout():
 # ---------------------------
 @app.route('/checkout', methods=['GET', 'POST'])
 def checkout():
-    # require login
-    if not session.get('customer_logged_in') and not session.get('user_id'):
+    # Require login
+    if not session.get('customer_logged_in'):
         flash("Please login to continue checkout.", "error")
         return redirect(url_for('customer_login', next='checkout'))
 
@@ -334,28 +331,38 @@ def checkout():
     cur = conn.cursor()
 
     try:
-        user_id = session.get('customer_id') or session.get('user_id')
+        user_id = session.get('customer_id')
         logger.info(f"Checkout started | User ID: {user_id}")
 
         # Save email for My Orders
         session["customer_email"] = email
 
-        # Lock products rows
+        # Lock product rows safely
         ids = tuple(int(k) for k in cart.keys())
+        if not ids:
+            flash("Cart empty", "error")
+            return redirect(url_for('view_cart'))
+
         format_ids = ','.join(['%s'] * len(ids))
         cur.execute(
             f"SELECT id, price, stock FROM products WHERE id IN ({format_ids}) FOR UPDATE",
             ids
         )
+        rows = cur.fetchall()
+        if not rows:
+            flash("Some products not found", "error")
+            return redirect(url_for('view_cart'))
 
-        products = {
-            row[0]: {'price': row[1], 'stock': row[2]}
-            for row in cur.fetchall()
-        }
+        # Build products dict safely
+        products = {row['id']: {'price': row['price'], 'stock': row['stock']} for row in rows}
 
         total = Decimal('0.00')
         for pid_str, qty in cart.items():
             pid = int(pid_str)
+            if pid not in products:
+                flash(f"Product ID {pid} not found", "error")
+                return redirect(url_for('view_cart'))
+
             price = Decimal(str(products[pid]['price']))
             total += price * qty
 
@@ -400,7 +407,7 @@ def checkout():
     except Exception as e:
         conn.rollback()
         logger.error(
-            f"Checkout failed | User ID: {session.get('customer_id')} | Error: {e}",
+            f"Checkout failed | User ID: {user_id} | Error: {e}",
             exc_info=True
         )
         flash("Order failed. Please try again.", "error")
@@ -409,8 +416,7 @@ def checkout():
     finally:
         cur.close()
         conn.close()
-
-
+        
 # ---------------------------
 # MY ORDERS (customer)
 # ---------------------------
@@ -423,7 +429,7 @@ def my_orders():
         return redirect(url_for('customer_login'))
 
     conn = get_db_conn()
-    cur = conn.cursor(dictionary=True)
+    cur = conn.cursor()
 
     cur.execute("""
         SELECT id, total, name, email, address, city, zip_code, created_at
@@ -478,7 +484,7 @@ def admin_logout():
 @admin_required
 def admin_dashboard():
     conn = get_db_conn()
-    cur = conn.cursor(dictionary=True)
+    cur = conn.cursor()
 
     cur.execute("SELECT COUNT(*) AS total_products FROM products")
     total_products = cur.fetchone()['total_products']
@@ -504,7 +510,7 @@ def admin_dashboard():
 @admin_required
 def admin_orders():
     conn = get_db_conn()
-    cur = conn.cursor(dictionary=True)
+    cur = conn.cursor()
 
     cur.execute("""
         SELECT id, total, name, email, address, city, zip_code, created_at
@@ -535,7 +541,7 @@ def admin_orders():
 @admin_required
 def admin_users():
     conn = get_db_conn()
-    cur = conn.cursor(dictionary=True)
+    cur = conn.cursor()
 
     cur.execute("SELECT id, name, email, created_at FROM users ORDER BY created_at DESC")
     users = cur.fetchall()
